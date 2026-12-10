@@ -83,8 +83,6 @@ jobs:
           define( 'E29_COLUMNS_UPDATE_CHANNEL', 'branch:${{ steps.version.outputs.slug }}' );
           ```
 
-          The site also needs `E29_COLUMNS_GITHUB_TOKEN` (the repo is private; see the README).
-
           These pre-releases are deleted when the branch merges or is deleted.
           EOF
 

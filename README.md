@@ -80,23 +80,25 @@ spot-check pages, deactivate the old plugin, then set
 
 ## Updates
 
-Sites update themselves from this repo's GitHub releases. The repo is
-private, so each site needs a read token in `wp-config.php`. Without one,
-the plugin works but never sees updates.
+Sites update themselves from this repo's GitHub releases, through
+**Dashboard → Updates** like any other plugin. No setup is needed.
+
+Pick a channel in `wp-config.php` (optional, defaults to `stable`):
 
 ```php
-define( 'E29_COLUMNS_GITHUB_TOKEN', 'github_pat_…' );  // read-only, this repo only
-define( 'E29_COLUMNS_UPDATE_CHANNEL', 'stable' );      // optional, see below
+define( 'E29_COLUMNS_UPDATE_CHANNEL', 'beta' );
 ```
-
-Use a fine-grained token scoped to `829-Studios/829-columns` with
-**Contents: Read-only** and nothing else.
 
 | Channel | Site updates to |
 | --- | --- |
 | `stable` *(default)* | Normal releases only. **Use this on production.** |
 | `beta` | Newest pre-release, whichever branch it came from |
 | `branch:<slug>` | Pre-releases from one branch only |
+
+GitHub allows 60 anonymous API requests an hour per IP address. If many
+sites share one host IP and update checks start failing, give them a
+token with no scopes (`define( 'E29_COLUMNS_GITHUB_TOKEN', '…' );`).
+It only raises the rate limit.
 
 Composer (Bedrock) installs ship without the plugin's own `vendor/`, so they
 skip the self-updater and update through Composer.
