@@ -2,8 +2,7 @@
 /**
  * Self-updates from 829 Studios' GitHub releases, with stable / beta / branch channels.
  *
- * Same channels as wordpress-tools. The repository is private, so a site
- * needs a read-only token (E29_COLUMNS_GITHUB_TOKEN) to see releases.
+ * Same channels as wordpress-tools.
  *
  * @package E29\Columns
  */
@@ -38,17 +37,10 @@ final class Updates {
 	 * Build the update checker and apply the site's channel.
 	 *
 	 * @param string $plugin_file Main plugin file.
-	 * @return object|null Update checker, or null when the library or token is missing.
+	 * @return object|null Update checker, or null when the library is missing.
 	 */
 	public static function init( $plugin_file ) {
 		if ( ! class_exists( PucFactory::class ) ) {
-			return null;
-		}
-
-		$token = self::get_token();
-
-		// Without a token the private repo answers 404 on every check; skip the requests.
-		if ( '' === $token ) {
 			return null;
 		}
 
@@ -58,14 +50,20 @@ final class Updates {
 			'829-columns'
 		);
 
-		$update_checker->setAuthentication( $token );
+		// Optional: GitHub allows 60 anonymous API requests an hour per IP, which
+		// many sites behind one host IP can use up. A token raises that.
+		$token = self::get_token();
+		if ( '' !== $token ) {
+			$update_checker->setAuthentication( $token );
+		}
+
 		self::apply_channel( $update_checker );
 
 		return $update_checker;
 	}
 
 	/**
-	 * The GitHub token from wp-config.php, filterable.
+	 * The optional GitHub token from wp-config.php, filterable.
 	 *
 	 * @return string
 	 */
