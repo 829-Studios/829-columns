@@ -19,5 +19,8 @@ return array(
 	'fixture-page'       => (string) file_get_contents( dirname( __DIR__ ) . '/fixtures/legacy-page.html' ),
 	'e29-native'         => "[e29_row gap=\"lg\" stack=\"sm\" align=\"center\" class=\"feature\"]\n[e29_col width=\"1/3\" padding=\"0 20px\"]\nA\n[/e29_col]\n[e29_col width=\"2/3\" class=\"main\" style=\"background:#fafafa\"]\n[e29_div class=\"note\"][e29_div1]Nested[/e29_div1][/e29_div]\n[/e29_col]\n[/e29_row]",
 	'e29-hostile'        => "[e29_row class='x\" onmouseover=\"alert(1)' gap=\"huge\"][e29_col width=\"7/8\" id='y\"><script>alert(1)</script>' style=\"background:url(javascript:alert(1))\"]z[/e29_col][/e29_row]",
+	'cs-hostile'         => '[one_half padding="0;position:fixed;top:0"]a[/one_half][one_half_last padding="10px;position:fixed"]b[/one_half_last]',
+	'e29-hostile-pad'    => '[e29_row][e29_col padding="0;position:fixed;inset:0;z-index:9999"]z[/e29_col][/e29_row]',
+	'ec-hostile-css'     => '[ezcol_1half_end style="position:fixed;top:0;background:url(javascript:alert(1))"]z[/ezcol_1half_end]',
 	'ec-hostile'         => "[ezcol_1half_end class='x\" onmouseover=\"alert(1)' style='\"><script>alert(1)</script>']z[/ezcol_1half_end]",
 );

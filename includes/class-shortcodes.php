@@ -136,7 +136,7 @@ final class Shortcodes {
 
 		$inner   = do_shortcode( shortcode_unautop( Html::trim_autop( $content ) ) );
 		$padding = trim( (string) $atts['padding'] );
-		if ( '' !== $padding ) {
+		if ( '' !== $padding && Html::is_padding( $padding ) ) {
 			$inner = '<div' . Html::attrs(
 				array(
 					'class' => 'e29-col__inner',

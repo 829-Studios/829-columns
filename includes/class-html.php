@@ -67,6 +67,28 @@ final class Html {
 	}
 
 	/**
+	 * Whether $value is a CSS padding shorthand: one to four lengths.
+	 *
+	 * Padding is built into a style attribute, so anything else (a
+	 * semicolon and another property) must not get through.
+	 *
+	 * @param string $value Padding attribute.
+	 * @return bool
+	 */
+	public static function is_padding( string $value ): bool {
+		$parts = preg_split( '/\s+/', trim( $value ) );
+		if ( ! $parts || count( $parts ) > 4 ) {
+			return false;
+		}
+		foreach ( $parts as $part ) {
+			if ( ! preg_match( '/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:px|em|rem|%|vw|vh|pt|ch|ex)?$/i', $part ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
 	 * Strip the stray paragraph and line break tags wpautop leaves at the
 	 * edges of shortcode content (a closing tag on its own line becomes a
 	 * trailing <br />).

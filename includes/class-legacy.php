@@ -192,7 +192,8 @@ final class Legacy {
 		$content = (string) preg_replace( '#^<\/p>|^<br \/>|<p>$#', '', (string) $content );
 		$content = do_shortcode( shortcode_unautop( trim( $content ) ) );
 
-		if ( '' !== $padding ) {
+		// 1.0.1 put padding straight into the style attribute; only lengths get through here.
+		if ( '' !== $padding && Html::is_padding( $padding ) ) {
 			$parts = explode( ' ', $padding );
 
 			// With any "0" value, split into per-side declarations and skip the zeros.
@@ -335,9 +336,10 @@ final class Legacy {
 		$class .= ( '' !== $col_type && '' !== $atts['class'] ) ? ' ' : '';
 		$class .= ( '' !== $atts['class'] ) ? ' ' . $atts['class'] : '';
 
-		$out  = ' class="' . esc_attr( $class ) . '"';
-		$out .= ( '' !== $atts['id'] ) ? ' id="' . esc_attr( $atts['id'] ) . '"' : '';
-		$out .= ( '' !== $atts['style'] ) ? ' style="' . esc_attr( $atts['style'] ) . '"' : '';
+		$out   = ' class="' . esc_attr( $class ) . '"';
+		$out  .= ( '' !== $atts['id'] ) ? ' id="' . esc_attr( $atts['id'] ) . '"' : '';
+		$style = Html::style( (string) $atts['style'] );
+		$out  .= ( '' !== $style ) ? ' style="' . esc_attr( $style ) . '"' : '';
 		return $out;
 	}
 
