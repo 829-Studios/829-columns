@@ -1,0 +1,9 @@
+/vendor/
+/node_modules/
+.phpunit.result.cache
+.DS_Store
+/tests/integration/output/
+
+# Release builds
+/829-columns*.zip
+.env*

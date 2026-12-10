@@ -1,0 +1,12 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "steps": [
+    { "step": "activatePlugin", "pluginPath": "829-columns/829-columns.php" },
+    { "step": "runPHP", "code": "<?php require '/wordpress/wp-load.php'; require '/wordpress/wp-content/plugins/829-columns/tests/integration/render.php'; e29_it_create_pages();" },
+    { "step": "wp-cli", "command": "wp e29-columns scan --format=json" },
+    { "step": "wp-cli", "command": "wp e29-columns convert --dry-run" },
+    { "step": "wp-cli", "command": "wp e29-columns convert" },
+    { "step": "wp-cli", "command": "wp e29-columns scan" },
+    { "step": "runPHP", "code": "<?php require '/wordpress/wp-load.php'; require '/wordpress/wp-content/plugins/829-columns/tests/integration/render.php'; e29_it_render_converted('/output/converted.json');" }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "steps": [
+    { "step": "activatePlugin", "pluginPath": "column-shortcodes/column-shortcodes.php" },
+    { "step": "activatePlugin", "pluginPath": "easy-columns/easy-columns.php" },
+    { "step": "runPHP", "code": "<?php require '/wordpress/wp-load.php'; require '/wordpress/wp-content/plugins/829-columns/tests/integration/render.php'; e29_it_render_fixtures('/output/original.json');" }
+  ]
+}
