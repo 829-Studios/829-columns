@@ -79,6 +79,12 @@ check( false === stripos( (string) $ours['e29-hostile'], 'javascript:' ), 'e29-h
 check( false !== strpos( (string) $ours['e29-hostile'], 'e29-col-1-1' ), 'e29-hostile: invalid width falls back to 1/1' );
 check( false !== strpos( (string) $ours['e29-hostile'], 'e29-gap-md' ), 'e29-hostile: invalid gap falls back to md' );
 
+foreach ( array( 'cs-hostile', 'e29-hostile-pad' ) as $name ) {
+	check( false === stripos( (string) $ours[ $name ], 'position' ), "$name: padding can't smuggle in other CSS", (string) $ours[ $name ] );
+}
+check( false !== stripos( (string) $original['cs-hostile'], 'position:fixed' ), 'cs-hostile: the original Column Shortcodes DID let it through (confirms the test)' );
+check( false === stripos( (string) $ours['ec-hostile-css'], 'javascript' ), 'ec-hostile-css: style runs through the CSS filter', (string) $ours['ec-hostile-css'] );
+
 echo "\nNative e29 markup\n";
 $native = (string) $ours['e29-native'];
 check( 1 === preg_match( '#^<div class="e29-row e29-gap-lg e29-stack-sm e29-align-center feature"><div class="e29-col e29-col-1-3">#', $native ), 'row opens directly into its first column (no stray <p>)', substr( $native, 0, 160 ) );

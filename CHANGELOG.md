@@ -16,3 +16,5 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Security
 
 - Easy Columns tags escape `id`, `class` and `style`. The original plugin printed them raw, so editors could inject script.
+- Easy Columns `style` runs through WordPress's CSS filter (`safecss_filter_attr`), like `[e29_col style]`.
+- `padding` on Column Shortcodes and `[e29_col]` accepts only one to four lengths. Column Shortcodes 1.0.1 let `padding="0;position:fixed"` add any CSS.
