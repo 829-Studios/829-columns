@@ -25,6 +25,7 @@ final class Plugin {
 		add_filter( 'widget_text_content', array( Html::class, 'unwrap_rows' ), 12 );
 		add_filter( 'widget_block_content', array( Html::class, 'unwrap_rows' ), 12 );
 		Legacy::boot();
+		Usage::boot();
 	}
 
 	/**

@@ -1,0 +1,5 @@
+// .clear_column in a line comment doesn't count
+.block {
+	.one_half { padding: 0 50px 0 0; }
+	.ezcol-one-third, .ezcol-divider { float: none; }
+}

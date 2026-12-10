@@ -37,7 +37,8 @@ Filters: `e29_columns_load_styles` (return false to skip the grid CSS).
 
 ## Legacy tags
 
-The plugin registers the old tags until a site has been converted:
+The plugin keeps rendering the old tags, so a site can drop the old plugin
+without touching its content:
 
 * **Column Shortcodes:** `one_half`, `one_half_last`, … `full_width`.
   Markup and CSS are byte-identical to 1.0.1, and the old `cpsh_prefix`,
@@ -48,6 +49,11 @@ The plugin registers the old tags until a site has been converted:
   attributes are now escaped. The old plugin let editors inject script
   through `class`, `id` and `style`.
 
+Each old stylesheet loads only if the site's content uses that plugin's
+tags. The plugin checks posts, post meta and options on activation and on
+every `scan` and `convert`. If someone adds an old tag later, that page
+still gets the CSS and later pages load it normally.
+
 If the original plugin is still active, its tags are left alone and an
 admin notice says so. Turn the layer off per site in `wp-config.php`:
 
@@ -56,17 +62,36 @@ define( 'E29_COLUMNS_LEGACY', false );               // both off
 define( 'E29_COLUMNS_LEGACY', 'column-shortcodes' );  // only this set
 ```
 
-## Converting a site
+## Rolling out to a site
+
+**Step 1, every site: swap the plugin.** Activate 829 Columns, then
+deactivate Column Shortcodes or Easy Columns. Pages render the same markup
+with the same CSS, so nothing changes visually.
+
+**Step 2, only if the theme allows it: convert the content.** Converted
+content renders e29 markup, so any theme CSS written for the old classes
+(`.content-column`, `.one_half`, `.last_column`, `.ezcol-*`…) stops
+applying. Check first:
+
+```bash
+wp e29-columns theme-check                # theme or Customizer CSS that styles the old classes
+```
+
+If it finds anything, leave the site on step 1, or update the theme CSS
+first. `convert` refuses to run on such a theme unless you pass `--force`.
 
 ```bash
 wp e29-columns scan                       # what's where, by post / meta / widget
 wp e29-columns convert --dry-run --diff   # preview every change
-wp e29-columns convert                    # do it (saves a revision per post)
+wp e29-columns convert                    # do it
 wp e29-columns scan                       # should report nothing left
 ```
 
+Back up the database first. Post content saves a revision, but post meta
+and widgets don't.
+
 `convert` options: `--post_id=<ids>`, `--post_type=<types>`, `--skip-meta`,
-`--skip-widgets`, `--format=table|csv|json`.
+`--skip-widgets`, `--force`, `--format=table|csv|json`.
 
 `convert` covers post content, post meta (such as ACF WYSIWYG fields) and
 text, custom HTML and block widgets. It doesn't touch anything it can't
@@ -74,9 +99,9 @@ convert safely. It reports those items for manual review: nested columns,
 mismatched or unclosed tags, and serialized meta. Rows that never got a
 `_last`/`_end` tag are closed automatically, with a warning.
 
-Recommended order: back up, `scan`, `convert --dry-run --diff`, `convert`,
-spot-check pages, deactivate the old plugin, then set
-`E29_COLUMNS_LEGACY` to `false` once `scan` is clean.
+Once `scan` is clean, the old stylesheets stop loading on their own. You
+can also set `E29_COLUMNS_LEGACY` to `false` to stop registering the old
+tags.
 
 ## Updates
 

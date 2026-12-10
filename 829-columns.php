@@ -29,11 +29,15 @@ define( 'E29_COLUMNS_URL', plugin_dir_url( __FILE__ ) );
 require_once E29_COLUMNS_DIR . 'includes/class-html.php';
 require_once E29_COLUMNS_DIR . 'includes/class-shortcodes.php';
 require_once E29_COLUMNS_DIR . 'includes/class-legacy.php';
+require_once E29_COLUMNS_DIR . 'includes/class-usage.php';
 require_once E29_COLUMNS_DIR . 'includes/class-converter.php';
 require_once E29_COLUMNS_DIR . 'includes/class-plugin.php';
 require_once E29_COLUMNS_DIR . 'includes/class-updates.php';
 
 E29\Columns\Plugin::boot();
+
+// Record which legacy plugin's tags the content uses, so only that CSS loads.
+register_activation_hook( __FILE__, array( E29\Columns\Usage::class, 'detect' ) );
 
 // Updates come from 829 Studios' GitHub releases. A Composer (Bedrock) install
 // has no vendor folder here and updates through Composer instead.
@@ -43,6 +47,7 @@ if ( file_exists( E29_COLUMNS_DIR . 'vendor/yahnis-elsts/plugin-update-checker/p
 }
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	require_once E29_COLUMNS_DIR . 'includes/class-theme-check.php';
 	require_once E29_COLUMNS_DIR . 'includes/class-cli.php';
 	WP_CLI::add_command( 'e29-columns', E29\Columns\Cli::class );
 }

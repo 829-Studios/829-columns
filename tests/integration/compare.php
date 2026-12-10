@@ -14,6 +14,10 @@ $converted = json_decode( (string) @file_get_contents( "$dir/converted.json" ), 
 $failures  = 0;
 $passes    = 0;
 
+function wp_json( $v ): string {
+	return (string) json_encode( $v );
+}
+
 function check( bool $ok, string $label, string $detail = '' ): void {
 	global $failures, $passes;
 	if ( $ok ) {
@@ -111,6 +115,26 @@ check( 0 === strpos( (string) $converted['_meta'], '[e29_row]' ), 'post meta con
 check( 0 === strpos( (string) $converted['_widget'], '[e29_row]' ), 'text widget converted', (string) $converted['_widget'] );
 
 check( 0 === $converted['_leftover_posts'], 'scan query finds no posts with legacy tags left', 'left: ' . $converted['_leftover_posts'] );
+
+echo "\nLegacy stylesheets follow what the content uses\n";
+$usage_before = json_decode( (string) @file_get_contents( "$dir/usage-before.json" ), true );
+$after        = json_decode( (string) @file_get_contents( "$dir/after-convert.json" ), true );
+check( is_array( $usage_before ) && array( 'column-shortcodes', 'easy-columns' ) === $usage_before, 'scan detects both plugins in the content', wp_json( $usage_before ) );
+check( is_array( $after ) && array() === $after['usage'], 'after convert, neither is in use', wp_json( $after['usage'] ?? null ) );
+check( false === strpos( (string) ( $after['head'] ?? 'x' ), 'cpsh-shortcodes' ), 'converted site: no Column Shortcodes CSS' );
+check( false === strpos( (string) ( $after['head'] ?? 'x' ), 'easy-columns' ), 'converted site: no Easy Columns CSS' );
+check( true === ( $after['late_queued'] ?? null ), 'a legacy tag added later still gets its CSS (footer)' );
+check( array( 'easy-columns' ) === ( $after['late_usage'] ?? null ), 'and the set is remembered for later pages', wp_json( $after['late_usage'] ?? null ) );
+
+echo "\nTheme check\n";
+check( 0 === ( $after['theme_hits'] ?? null ), 'default theme (' . ( $after['theme'] ?? '?' ) . ') has no legacy selectors', wp_json( $after['theme_hits'] ?? null ) );
+$coupled = array_map(
+	static function ( $h ) {
+		return $h['file'] . ':' . $h['line'] . ' ' . $h['selector'];
+	},
+	(array) ( $after['coupled_hits'] ?? array() )
+);
+check( array( 'e29-coupled/style.css:5 .content-column', 'e29-coupled/style.css:5 .last_column', 'Customizer: Additional CSS:1 .ezcol-one-half' ) === $coupled, 'finds theme and Customizer rules for the old classes', implode( ', ', $coupled ) );
 
 echo "\n$passes passed, $failures failed\n";
 exit( $failures ? 1 : 0 );
