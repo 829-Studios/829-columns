@@ -173,6 +173,8 @@ final class Legacy {
 	 * @return string
 	 */
 	public static function column_shortcodes_column( $atts, $content = null, $name = '' ): string {
+		self::styles_for_unexpected( self::SET_COLUMN_SHORTCODES );
+
 		$atts = shortcode_atts(
 			array(
 				'id'      => '',
@@ -235,7 +237,7 @@ final class Legacy {
 	 * handle, so themes that dequeue or depend on it keep working.
 	 */
 	public static function column_shortcodes_styles(): void {
-		if ( ! apply_filters( 'cpsh_load_styles', true ) ) {
+		if ( ! Usage::in_use( self::SET_COLUMN_SHORTCODES ) || ! apply_filters( 'cpsh_load_styles', true ) ) {
 			return;
 		}
 		if ( is_rtl() ) {
@@ -290,6 +292,7 @@ final class Legacy {
 	 * @return string
 	 */
 	public static function easy_columns_render( $atts, $content = null, $tag = '' ): string {
+		self::styles_for_unexpected( self::SET_EASY_COLUMNS );
 		$tag = (string) $tag;
 
 		if ( in_array( $tag, self::EC_DIVS, true ) ) {
@@ -360,7 +363,7 @@ final class Legacy {
 	 * still loads after the theme's styles.
 	 */
 	public static function easy_columns_styles(): void {
-		if ( ! apply_filters( 'e29_columns_load_easy_columns_styles', true ) ) {
+		if ( ! Usage::in_use( self::SET_EASY_COLUMNS ) || ! apply_filters( 'e29_columns_load_easy_columns_styles', true ) ) {
 			return;
 		}
 
@@ -374,6 +377,36 @@ final class Legacy {
 		$css = self::easy_columns_custom_css( get_option( 'easycol_options' ) );
 		if ( '' !== $css ) {
 			echo "<style id='e29-legacy-easy-columns-custom-css'>\n" . $css . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from sanitized values in easy_columns_custom_css().
+		}
+	}
+
+	/**
+	 * A legacy tag rendered although detection found that set unused (content
+	 * added after activation). Remember the set so later pages load its CSS in
+	 * the head, and load it for this page too; after wp_head that lands in
+	 * the footer.
+	 *
+	 * @param string $set self::SET_* constant.
+	 */
+	private static function styles_for_unexpected( string $set ): void {
+		if ( Usage::in_use( $set ) ) {
+			return;
+		}
+
+		Usage::mark( $set );
+
+		if ( ! did_action( 'wp_head' ) ) {
+			return;
+		}
+
+		if ( self::SET_COLUMN_SHORTCODES === $set ) {
+			self::column_shortcodes_styles();
+			return;
+		}
+
+		if ( apply_filters( 'e29_columns_load_easy_columns_styles', true ) ) {
+			wp_enqueue_style( 'e29-legacy-easy-columns', E29_COLUMNS_URL . 'assets/css/legacy/easy-columns.css', array(), E29_COLUMNS_VERSION, 'screen, projection' );
+			wp_add_inline_style( 'e29-legacy-easy-columns', self::easy_columns_custom_css( get_option( 'easycol_options' ) ) );
 		}
 	}
 

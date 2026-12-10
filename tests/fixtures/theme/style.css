@@ -1,0 +1,8 @@
+/*
+Theme Name: Fixture
+Mentions .content-column in a comment, which must not count.
+*/
+.site-header { color: red; }
+.outer-row .content-column.last_column { display: none; }
+.full_width { width: 100%; }
+.one_half_banner, .content-columns, .x-one_half { color: blue; }

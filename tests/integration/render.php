@@ -111,3 +111,46 @@ function e29_it_render_converted( string $outfile ): void {
 	$out['_leftover_posts'] = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type <> 'revision' AND post_status NOT IN ('auto-draft','trash') AND post_content REGEXP %s", '\\[/?(one_|two_|three_|four_|five_|full_width|ezcol_|wpcol_|ezdiv|wpdiv)' ) );
 	file_put_contents( $outfile, wp_json_encode( $out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
 }
+
+/**
+ * Record the legacy usage option (after `scan` has refreshed it).
+ *
+ * @param string $outfile JSON output path.
+ */
+function e29_it_dump_usage( string $outfile ): void {
+	file_put_contents( $outfile, wp_json_encode( get_option( E29\Columns\Usage::OPTION ) ) );
+}
+
+/**
+ * After conversion: which legacy stylesheets load, the late CSS fallback,
+ * and the theme check on the default theme and on a theme that styles the
+ * old classes.
+ *
+ * @param string $outfile JSON output path.
+ */
+function e29_it_after_convert( string $outfile ): void {
+	require_once E29_COLUMNS_DIR . 'includes/class-theme-check.php';
+	$out = array( 'usage' => get_option( E29\Columns\Usage::OPTION ) );
+
+	ob_start();
+	wp_head();
+	$out['head'] = (string) ob_get_clean();
+
+	// Legacy content added after conversion: the tag still gets its CSS.
+	do_shortcode( '[ezcol_1half_end]late[/ezcol_1half_end]' );
+	$out['late_queued'] = wp_style_is( 'e29-legacy-easy-columns', 'enqueued' );
+	$out['late_usage']  = get_option( E29\Columns\Usage::OPTION );
+
+	$out['theme']             = get_stylesheet();
+	$out['theme_hits']        = count( E29\Columns\ThemeCheck::run() );
+
+	// A child theme whose CSS styles Column Shortcodes markup.
+	$dir = get_theme_root() . '/e29-coupled';
+	wp_mkdir_p( $dir );
+	file_put_contents( "$dir/style.css", "/*\nTheme Name: E29 Coupled\nTemplate: " . get_template() . "\n*/\n.outer-row .content-column.last_column { display: none; }\n" );
+	switch_theme( 'e29-coupled' );
+	wp_update_custom_css_post( '.ezcol-one-half { padding: 0; }' );
+	$out['coupled_hits'] = E29\Columns\ThemeCheck::run();
+
+	file_put_contents( $outfile, wp_json_encode( $out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) );
+}

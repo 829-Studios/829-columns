@@ -1,6 +1,6 @@
 <?php
 /**
- * WP-CLI: wp e29-columns scan | convert
+ * WP-CLI: wp e29-columns scan | convert | theme-check
  *
  * @package E29\Columns
  */
@@ -73,6 +73,9 @@ final class Cli {
 			);
 		}
 
+		// Keep the stylesheet decision in step with what's in the content now.
+		Usage::detect();
+
 		$format = Utils\get_flag_value( $assoc_args, 'format', 'table' );
 		if ( 'count' === $format ) {
 			WP_CLI::line( (string) count( $rows ) );
@@ -88,6 +91,7 @@ final class Cli {
 		if ( 'table' === $format ) {
 			WP_CLI::line( '' );
 			WP_CLI::line( sprintf( '%d item(s) use legacy tags. Totals: %s', count( $rows ), self::format_counts( $totals ) ) );
+			self::warn_theme( ThemeCheck::run() );
 			$unknown = array_filter(
 				array_keys( $totals ),
 				static function ( $tag ) {
@@ -127,6 +131,9 @@ final class Cli {
 	 * [--skip-widgets]
 	 * : Leave widgets alone.
 	 *
+	 * [--force]
+	 * : Convert even though the active theme styles the old column classes.
+	 *
 	 * [--format=<format>]
 	 * : table, csv or json.
 	 * ---
@@ -145,12 +152,24 @@ final class Cli {
 	public function convert( $args, $assoc_args ): void {
 		$dry_run   = (bool) Utils\get_flag_value( $assoc_args, 'dry-run', false );
 		$show_diff = (bool) Utils\get_flag_value( $assoc_args, 'diff', false );
+		$force     = (bool) Utils\get_flag_value( $assoc_args, 'force', false );
 		$converter = new Converter( Legacy::column_shortcodes_prefix() );
 		$rows      = array();
 		$counts    = array(
 			'converted' => 0,
 			'manual'    => 0,
 		);
+
+		// Checked before anything is saved: converting under a theme that
+		// styles the old classes changes how pages look.
+		$theme_hits = ThemeCheck::run();
+		if ( $theme_hits && ! $dry_run && ! $force ) {
+			WP_CLI::error(
+				'The active theme styles the old column classes (' . ThemeCheck::summary( $theme_hits ) . '). '
+				. 'Converting will change how these pages look. Keep the legacy layer on for this site, '
+				. 'or update the theme CSS and re-run with --force. Details: wp e29-columns theme-check'
+			);
+		}
 
 		// CLI runs as no user, so kses would strip iframes, scripts and
 		// other markup editors were allowed to save. Content is only being
@@ -212,8 +231,69 @@ final class Cli {
 
 		$verb = $dry_run ? 'Would convert' : 'Converted';
 		WP_CLI::success( sprintf( '%s %d item(s). %d need manual review.', $verb, $counts['converted'], $counts['manual'] ) );
+		if ( $dry_run ) {
+			self::warn_theme( $theme_hits );
+		}
+		if ( ! $dry_run ) {
+			// Converted content no longer needs the legacy stylesheets.
+			Usage::detect();
+		}
 		if ( ! $dry_run && $counts['converted'] ) {
 			WP_CLI::line( 'Purge the page cache, then re-run `wp e29-columns scan` to confirm nothing is left.' );
+		}
+	}
+
+	/**
+	 * List theme CSS that targets Column Shortcodes / Easy Columns classes.
+	 *
+	 * Checks the active theme, its parent and the Customizer's Additional
+	 * CSS. Any result means converting content will change how pages look,
+	 * because those rules stop matching; `convert` refuses without --force.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--format=<format>]
+	 * : table, csv, json or count.
+	 * ---
+	 * default: table
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp e29-columns theme-check
+	 *
+	 * @subcommand theme-check
+	 *
+	 * @param array $args       Positional args.
+	 * @param array $assoc_args Flags.
+	 */
+	public function theme_check( $args, $assoc_args ): void {
+		$hits   = ThemeCheck::run();
+		$format = Utils\get_flag_value( $assoc_args, 'format', 'table' );
+
+		if ( 'count' === $format ) {
+			WP_CLI::line( (string) count( $hits ) );
+			return;
+		}
+		if ( ! $hits ) {
+			WP_CLI::success( 'The active theme doesn\'t style the old column classes. Converting content is safe for the theme.' );
+			return;
+		}
+
+		Utils\format_items( $format, $hits, array( 'file', 'line', 'selector' ) );
+		if ( 'table' === $format ) {
+			self::warn_theme( $hits );
+		}
+	}
+
+	/**
+	 * Warn that the theme depends on the old classes, if it does.
+	 *
+	 * @param array<int,array{file:string,line:int,selector:string}> $hits ThemeCheck::run() results.
+	 */
+	private static function warn_theme( array $hits ): void {
+		if ( $hits ) {
+			WP_CLI::warning( 'The active theme styles the old column classes (' . ThemeCheck::summary( $hits ) . '). Converting will change how pages look; keep the legacy layer on, or update the theme CSS first.' );
 		}
 	}
 
